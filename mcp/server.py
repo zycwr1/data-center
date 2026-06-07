@@ -245,18 +245,25 @@ class MCPServer:
             except Exception as e:
                 logger.exception(f"stdio error: {e}")
 
-    def run_http(self, host: str = "0.0.0.0", port: int = 9001):
+    def run_http(self, host: str = "0.0.0.0", port: int = 9001, demo_html: str = ""):
         """
         Run server over HTTP. Each agent runs its own HTTP server.
         POST /mcp  —  JSON-RPC endpoint
         GET /tools —  convenience: list tools
         GET /health — health check
+        GET /       — serve demo page if demo_html provided
         """
         from fastapi import FastAPI, Request
-        from fastapi.responses import JSONResponse
+        from fastapi.responses import JSONResponse, FileResponse
         import uvicorn
 
         app = FastAPI(title=f"MCP Server: {self.name}", version=self.version)
+
+        @app.get("/")
+        async def root():
+            if demo_html:
+                return FileResponse(demo_html)
+            return {"server": self.name, "docs": "/tools"}
 
         @app.post("/mcp")
         async def mcp_endpoint(request: Request):
